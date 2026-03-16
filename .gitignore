@@ -1,0 +1,57 @@
+# ── Secrets — NEVER upload these ─────────────────────────────
+.env
+*.env
+infra/gcp/propai-cicd-key.json
+infra/gcp/*.json
+
+# ── Python ────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Virtual environments ──────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Testing + coverage ────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ── Large data files — too big for GitHub ────────────────────
+data/satellite/
+data/reports/
+data/models/*.pkl
+data/models/*.pt
+data/models/*.bin
+*.dump
+*.sql.gz
+logs/
+
+# ── VS Code ───────────────────────────────────────────────────
+# Keep .vscode/settings.json, tasks.json, launch.json
+# But ignore personal/machine-specific files
+.vscode/*.log
+
+# ── OS files ─────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ── Celery ────────────────────────────────────────────────────
+celerybeat-schedule
+celerybeat.pid
+
+# ── Zip files (download artifacts) ───────────────────────────
+*.zip

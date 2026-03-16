@@ -1,0 +1,136 @@
+name: PropAI — Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag (default: git SHA)"
+        required: false
+
+env:
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GCP_REGION:     ${{ secrets.GCP_REGION }}        # e.g. asia-south1
+  REGISTRY:       ${{ secrets.GCP_REGION }}-docker.pkg.dev
+  IMAGE:          ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/propai/propai-survey
+
+jobs:
+  # ── 1. Run tests ──────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest pytest-asyncio
+
+      - name: Run unit tests (no DB needed)
+        run: pytest tests/unit/ -v --tb=short
+
+  # ── 2. Build + push Docker image ─────────────────────────────
+  build:
+    name: Build & Push Image
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
+      short_sha: ${{ steps.sha.outputs.short }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Short SHA
+        id: sha
+        run: echo "short=${GITHUB_SHA::8}" >> $GITHUB_OUTPUT
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,prefix=,format=short
+            type=ref,event=branch
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file:    infra/docker/Dockerfile
+          push:    true
+          tags:    ${{ steps.meta.outputs.tags }}
+          labels:  ${{ steps.meta.outputs.labels }}
+          target:  production
+          cache-from: type=gha
+          cache-to:   type=gha,mode=max
+
+  # ── 3. Deploy to GCP VM ───────────────────────────────────────
+  deploy:
+    name: Deploy to GCP VM
+    runs-on: ubuntu-latest
+    needs: build
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Deploy via SSH to GCP VM
+        uses: google-github-actions/ssh-compute@v1
+        with:
+          instance_name: ${{ secrets.GCP_VM_NAME }}
+          zone:          ${{ secrets.GCP_VM_ZONE }}
+          ssh_private_key: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
+          command: |
+            set -e
+
+            # Pull new image from Artifact Registry
+            gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
+            docker pull ${{ env.IMAGE }}:${{ needs.build.outputs.short_sha }}
+
+            # Update IMAGE_TAG in production env
+            cd /opt/propai
+            sed -i "s|IMAGE_TAG=.*|IMAGE_TAG=${{ needs.build.outputs.short_sha }}|" .env
+
+            # Rolling restart — zero downtime
+            docker-compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
+
+            # Wait for API to be healthy
+            echo "Waiting for PropAI API..."
+            for i in $(seq 1 12); do
+              curl -sf http://localhost:8000/health && break
+              echo "  Attempt $i/12..."
+              sleep 5
+            done
+
+            # Prune old images
+            docker image prune -f --filter "until=48h"
+
+            echo "✅ PropAI deployed: ${{ needs.build.outputs.short_sha }}"
+
+      - name: Notify on failure
+        if: failure()
+        run: echo "Deployment failed — check GCP VM logs"

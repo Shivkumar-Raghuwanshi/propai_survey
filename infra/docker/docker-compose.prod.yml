@@ -1,0 +1,169 @@
+version: "3.9"
+
+# PropAI — Production Docker Compose
+# VM: instance-20260316-203647
+#
+# Containers:
+#   propai-db       → port 5432  (PostgreSQL + PostGIS)
+#   propai-redis    → port 6379  (Celery broker)
+#   propai-backend  → port 8000  (FastAPI)
+#   propai-worker-satellite  (internal — no host port)
+#   propai-worker-audit      (internal — no host port)
+#   propai-scheduler         (internal — no host port)
+#   propai-flower   → port 5555  (job monitor, localhost only)
+#
+# Usage:
+#   cd /opt/propai
+#   docker compose -f docker-compose.prod.yml up -d
+
+x-backend: &backend
+  image: propai-backend:latest
+  restart: unless-stopped
+  env_file: .env
+  networks:
+    - propai-network
+  depends_on:
+    propai-db:
+      condition: service_healthy
+    propai-redis:
+      condition: service_healthy
+  volumes:
+    - propai_data:/app/data
+    - propai_logs:/app/logs
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "50m"
+      max-file: "5"
+
+services:
+
+  # ── PostgreSQL + PostGIS ──────────────────────────────────────
+  propai-db:
+    image: postgis/postgis:latest
+    container_name: propai-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB:       propai
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      PGDATA:            /var/lib/postgresql/data/pgdata
+    volumes:
+      - propai_pgdata:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    networks:
+      - propai-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d propai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ── Redis ─────────────────────────────────────────────────────
+  propai-redis:
+    image: redis:latest
+    container_name: propai-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 100
+    volumes:
+      - propai_redis_data:/data
+    networks:
+      - propai-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── FastAPI Backend ───────────────────────────────────────────
+  propai-backend:
+    <<: *backend
+    container_name: propai-backend
+    ports:
+      - "8000:8000"
+    command: >
+      uvicorn apps.api.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 2
+      --log-level info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Celery: satellite download + crop classification ──────────
+  propai-worker-satellite:
+    <<: *backend
+    container_name: propai-worker-satellite
+    command: >
+      celery -A apps.worker.celery_app worker
+      -Q satellite -c 4 --loglevel=info
+      --max-tasks-per-child=50
+      --without-gossip --without-mingle
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+
+  # ── Celery: fraud audit + PDF reports ────────────────────────
+  propai-worker-audit:
+    <<: *backend
+    container_name: propai-worker-audit
+    command: >
+      celery -A apps.worker.celery_app worker
+      -Q audit,reports -c 2 --loglevel=info
+      --without-gossip --without-mingle
+
+  # ── Celery Beat: kharif/rabi auto-trigger ─────────────────────
+  propai-scheduler:
+    <<: *backend
+    container_name: propai-scheduler
+    command: >
+      celery -A apps.worker.celery_app beat
+      --loglevel=info
+      --schedule=/app/data/celerybeat-schedule
+
+  # ── Flower: job monitor (localhost only) ──────────────────────
+  propai-flower:
+    <<: *backend
+    container_name: propai-flower
+    ports:
+      - "127.0.0.1:5555:5555"
+    command: >
+      celery -A apps.worker.celery_app flower
+      --port=5555
+      --url_prefix=flower
+      --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-changeme}
+
+networks:
+  propai-network:
+    name: propai-network
+    driver: bridge
+
+volumes:
+  propai_pgdata:      # khasra data persists here — do not delete
+  propai_redis_data:
+  propai_data:        # satellite tiles, models, reports
+  propai_logs:

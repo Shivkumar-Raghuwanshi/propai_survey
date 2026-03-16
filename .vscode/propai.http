@@ -1,0 +1,182 @@
+### PropAI API — VS Code REST Client
+### Install: humao.rest-client extension
+### Usage: Click "Send Request" above any request
+###
+### Set your JWT token first:
+### @token = eyJ...  (get from Supabase Auth)
+
+@baseUrl = http://localhost:8000
+@token   = your-supabase-jwt-token-here
+
+
+### ── Health ──────────────────────────────────────────────────
+
+# @name health
+GET {{baseUrl}}/health
+
+###
+
+GET {{baseUrl}}/
+
+###
+
+
+### ── Khasra lookups ───────────────────────────────────────────
+
+# @name khasraByNumber
+GET {{baseUrl}}/api/v1/khasra/by-number?khasra_no=16/1&village_id=99291
+Authorization: Bearer {{token}}
+
+###
+
+# @name khasraByUlpin
+GET {{baseUrl}}/api/v1/khasra/by-ulpin/23-001-0001-001234
+Authorization: Bearer {{token}}
+
+###
+
+# @name khasraAtPoint
+# Bhopal coordinates
+GET {{baseUrl}}/api/v1/khasra/at-point?lat=23.2599&lon=77.4126
+Authorization: Bearer {{token}}
+
+###
+
+# @name khasraNearPoint
+GET {{baseUrl}}/api/v1/khasra/near-point?lat=23.2599&lon=77.4126&radius=200
+Authorization: Bearer {{token}}
+
+###
+
+# @name validateSchema
+GET {{baseUrl}}/api/v1/khasra/schema/validate
+Authorization: Bearer {{token}}
+
+###
+
+
+### ── Survey ───────────────────────────────────────────────────
+
+# @name triggerSurvey
+POST {{baseUrl}}/api/v1/survey/trigger?season=kharif_2024&year=2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name triggerSurveyDistrict
+POST {{baseUrl}}/api/v1/survey/trigger?season=kharif_2024&year=2024&district=Morena
+Authorization: Bearer {{token}}
+
+###
+
+# @name surveyProgress
+GET {{baseUrl}}/api/v1/survey/progress/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+
+### ── Audit ────────────────────────────────────────────────────
+
+# @name runAudit
+POST {{baseUrl}}/api/v1/audit/run/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name listDiscrepancies
+GET {{baseUrl}}/api/v1/audit/discrepancies?season=kharif_2024&page=1&page_size=20
+Authorization: Bearer {{token}}
+
+###
+
+# @name criticalDiscrepancies
+GET {{baseUrl}}/api/v1/audit/discrepancies?season=kharif_2024&risk_level=CRITICAL
+Authorization: Bearer {{token}}
+
+###
+
+# @name fraudHeatmap
+GET {{baseUrl}}/api/v1/audit/heatmap/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name fraudHotspots
+GET {{baseUrl}}/api/v1/audit/hotspots/kharif_2024?min_score=0.70
+Authorization: Bearer {{token}}
+
+###
+
+# @name auditSummary
+GET {{baseUrl}}/api/v1/audit/summary/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name auditSummaryDistrict
+GET {{baseUrl}}/api/v1/audit/summary/kharif_2024?district=Morena
+Authorization: Bearer {{token}}
+
+###
+
+# @name seasonTrend
+GET {{baseUrl}}/api/v1/audit/trend?seasons=kharif_2022,kharif_2023,kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name patwariHistory
+GET {{baseUrl}}/api/v1/audit/patwari/P001
+Authorization: Bearer {{token}}
+
+###
+
+# @name topFraudPatwaris
+GET {{baseUrl}}/api/v1/audit/patwari/top/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+
+### ── Reports ──────────────────────────────────────────────────
+
+# @name downloadGirdawari
+# Downloads CSV — saves to file
+GET {{baseUrl}}/api/v1/reports/girdawari/Morena?season=kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+# @name generateSummaryPDF
+POST {{baseUrl}}/api/v1/reports/summary/kharif_2024?district=Morena
+Authorization: Bearer {{token}}
+
+###
+
+# @name listReports
+GET {{baseUrl}}/api/v1/reports/list/kharif_2024
+Authorization: Bearer {{token}}
+
+###
+
+
+### ── Admin ───────────────────────────────────────────────────
+
+# @name systemStats
+GET {{baseUrl}}/api/v1/admin/stats
+Authorization: Bearer {{token}}
+
+###
+
+# @name dbHealth
+GET {{baseUrl}}/api/v1/admin/db/health
+Authorization: Bearer {{token}}
+
+###
+
+# @name jobList
+GET {{baseUrl}}/api/v1/admin/jobs
+Authorization: Bearer {{token}}
+
+###

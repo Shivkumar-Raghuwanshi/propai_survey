@@ -1,0 +1,99 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🏗️  Build propai-backend image",
+      "type": "shell",
+      "command": "cd /opt/propai/app && docker build -f infra/docker/Dockerfile -t propai-backend:latest . && echo '✅ Build complete'",
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "🛰️  Start all containers",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml up -d && docker ps",
+      "group": "build",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "🔁  Rebuild + restart backend",
+      "type": "shell",
+      "command": "cd /opt/propai/app && docker build -f infra/docker/Dockerfile -t propai-backend:latest . && docker compose -f /opt/propai/docker-compose.prod.yml restart propai-backend propai-worker-satellite propai-worker-audit propai-scheduler && echo '✅ Restarted'",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "🔁  Restart backend only (no rebuild)",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml restart propai-backend && echo '✅ Restarted'",
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "📋  Logs — Backend",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml logs -f propai-backend",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "📋  Logs — Satellite worker",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml logs -f propai-worker-satellite",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "📋  Logs — All",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml logs -f",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "❤️   Health check",
+      "type": "shell",
+      "command": "curl -s http://localhost:8000/health | python3 -m json.tool",
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "📊  Container status",
+      "type": "shell",
+      "command": "docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "🗄️  Run migrations",
+      "type": "shell",
+      "command": "docker exec propai-backend alembic upgrade head",
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "🔌  Test PostGIS connection",
+      "type": "shell",
+      "command": "docker exec propai-backend python test_connection.py",
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "🧪  Run unit tests",
+      "type": "shell",
+      "command": "docker exec propai-backend pytest tests/unit/ -v --tb=short",
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "💻  Shell — backend",
+      "type": "shell",
+      "command": "docker exec -it propai-backend bash",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "🗃️  Shell — PostGIS (psql)",
+      "type": "shell",
+      "command": "docker exec -it propai-db psql -U postgres -d propai",
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "🛑  Stop all containers",
+      "type": "shell",
+      "command": "docker compose -f /opt/propai/docker-compose.prod.yml down && echo '✅ Stopped'",
+      "presentation": { "reveal": "always", "panel": "shared" }
+    }
+  ]
+}

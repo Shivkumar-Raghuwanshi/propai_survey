@@ -1,0 +1,39 @@
+{
+  "python.defaultInterpreterPath": "/usr/local/bin/python3",
+  "python.terminal.activateEnvironment": false,
+  "editor.formatOnSave": true,
+  "editor.tabSize": 4,
+  "editor.rulers": [100],
+  "editor.codeActionsOnSave": {
+    "source.organizeImports": "always"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter"
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/*.pyo": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/.ruff_cache": true,
+    "**/data/satellite": true,
+    "**/data/reports": true,
+    "**/*.egg-info": true
+  },
+  "files.watcherExclude": {
+    "**/data/satellite/**": true,
+    "**/logs/**": true
+  },
+  "search.exclude": {
+    "**/data": true,
+    "**/logs": true
+  },
+  "terminal.integrated.defaultProfile.linux": "bash",
+  "terminal.integrated.scrollback": 10000,
+  "docker.defaultRegistryPath": "asia-south1-docker.pkg.dev",
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["tests/unit"],
+  "python.analysis.extraPaths": ["."],
+  "python.analysis.typeCheckingMode": "basic"
+}

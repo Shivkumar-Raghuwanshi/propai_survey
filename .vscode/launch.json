@@ -1,0 +1,100 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+
+    {
+      "name": "🛰️  PropAI: FastAPI (debug mode)",
+      "type": "python",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "apps.api.main:app",
+        "--host", "0.0.0.0",
+        "--port", "8001",
+        "--reload",
+        "--log-level", "debug"
+      ],
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}",
+        "DEBUG": "true"
+      },
+      "envFile": "/opt/propai/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+
+    {
+      "name": "🧪  PropAI: Pytest (unit tests)",
+      "type": "python",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "tests/unit/",
+        "-v",
+        "--tb=short",
+        "-x"
+      ],
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "envFile": "/opt/propai/.env",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+
+    {
+      "name": "🔌  PropAI: Test connection",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/test_connection.py",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "envFile": "/opt/propai/.env",
+      "console": "integratedTerminal"
+    },
+
+    {
+      "name": "🔍  PropAI: Discover schema",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/discover_schema.py",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "envFile": "/opt/propai/.env",
+      "console": "integratedTerminal"
+    },
+
+    {
+      "name": "🤖  PropAI: Train ML model (synthetic data)",
+      "type": "python",
+      "request": "launch",
+      "module": "core.ml.train",
+      "args": ["--synthetic", "--n-samples", "5000"],
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "envFile": "/opt/propai/.env",
+      "console": "integratedTerminal"
+    },
+
+    {
+      "name": "🔗  PropAI: Attach to running container",
+      "type": "python",
+      "request": "attach",
+      "connect": {
+        "host": "localhost",
+        "port": 5678
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}",
+          "remoteRoot": "/app"
+        }
+      ],
+      "justMyCode": false
+    }
+
+  ]
+}

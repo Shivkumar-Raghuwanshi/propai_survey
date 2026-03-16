@@ -1,0 +1,34 @@
+version: "3.9"
+# PropAI — Local development compose
+# Use docker-compose.prod.yml for GCP VM deployment
+
+services:
+  propai-redis:
+    image: redis:7-alpine
+    container_name: propai-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - propai_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  propai-backend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    container_name: propai-backend
+    ports:
+      - "8000:8000"
+    env_file: ../../.env
+    depends_on:
+      propai-redis: { condition: service_healthy }
+    volumes:
+      - ../../data:/app/data
+    command: uvicorn apps.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  propai_redis_data:
